@@ -30,6 +30,7 @@ let MonsterSprites = require("./MonsterSprites");
 
 let Backgrounds = require(".//Backgrounds");
 let GridTiles = require(".//GridTiles");
+let SudokuGen = require(".//SudokuGen");
 
 let images = {
     tile: GridTiles.get("ground_01.png"),
@@ -256,113 +257,12 @@ let M = {
     },
 
     generatePuzzle(self, size) {
-        // 4^3
-        // 6^3
-        // 9^3
-        // size*size*size
-
-        let puzzle = new Array(size * size);
-        let getCol = x => {
-            let xs = [];
-            for (let y = 0; y < size; y++) {
-                let i = y * size + x;
-                xs.push(puzzle[i]);
-            }
-            return xs;
-        }
-        let getBlock = (bx, by) => {
-            //let s = size/2;
-            //let f = n => s*Math.floor(n/s);
-            //let p = { x: f(bx), y: f(by) };
-            let p = blockPos(size, { x: bx, y: by });
-            let bs = blockSize(size);
-            let xs = [];
-            for (let y = p.y; y < p.y + bs.rows; y++) {
-                for (let x = p.x; x < p.x + bs.cols; x++) {
-                    let i = y * size + x;
-                    xs.push(puzzle[i]);
-                }
-            }
-            return xs;
-        }
-        //for (let y = 0; y < size; y++) {
-        //    for (let x = 0; x < size; x++) {
-        //        getBlock(x,y);
-        //    }
-        //}
-
-        //3 4 x 2
-        //2 1 x 4
-        //4 2 x 1
-        //x x x x
-
-        //3 4 1 2
-        //2 1 4 3
-        //4 2 3 1
-        //1 3 2 4
-        //
-
-        // x x 5 2 x 4
-        // 4 1 3 6 x x
-        // 6 2 x 5 3 1
-        // x 4 x x x 6
-        // 2 x 1 4 5 3
-        // 3 5 6 1 x 2
-
-
-        //2 1 x 4 x 5 8 7 3
-        //x 5 4 x x 2 3 8 1
-        //x 6 3 x x 1 4 2 8
-        //x x 8 2 x 4 1 3 7
-        //7 9 x x x 3 2 1 6
-        //4 2 1 8 3 7 5 6 9
-        //3 7 2 1 8 9 6 4 5
-        //1 3 5 7 2 6 9 x 4
-        //5 8 4 3 1 x 7 9 2
-
-        // random pick from available slots
-
-        let conflicts = [];
-        for (let elem = 1; elem <= size; elem++) {
-            let ys = Util.range(size);
-            ys.forEach(y => {
-                let start = y * size;
-                let end = start + size;
-                let i = Util.randomEmptyIndex(puzzle, { start, end }, idx => {
-                    let x = idx % size;
-                    return puzzle[idx] == null &&
-                        getCol(x).indexOf(elem) < 0 &&
-                        getBlock(x, y).indexOf(elem) < 0;
-                });
-                if (i == null) {
-                    conflicts.push([elem, y]);
-                } else {
-                    puzzle[i] = elem;
-                }
-            });
-        }
-        conflicts.forEach(([elem, y]) => {
-            for (let x = 0; x < size; x++) {
-                let i = y * size + x;
-                if (puzzle[i] == elem)
-                    delete puzzle[i];
-            }
-        });
-
-        //let s = "";
-        //for (let y = 0; y < size; y++) {
-        //    for (let x = 0; x < size; x++) {
-        //        let i = y*size + x;
-        //        if (puzzle[i] == null)
-        //            s += "x ";
-        //        else
-        //            s += puzzle[i]+" ";
-        //    }
-        //    s+="\n";
-        //}
-        //console.log(s);
-
-        return puzzle;
+        // Issue #1: the old greedy filler could strand a value with no
+        // legal slot left, leaving a board that no legal filling can ever
+        // complete. SudokuGen fills the whole grid with a valid solution
+        // using randomized backtracking, so any puzzle carved out of the
+        // result is guaranteed to be solvable.
+        return SudokuGen.generatePuzzle(size);
     },
 
     createGrid(self, size) {
